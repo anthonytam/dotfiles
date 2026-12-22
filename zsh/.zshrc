@@ -28,7 +28,7 @@ fpath=(
 autoload -Uz compinit
 compinit -i
 
-# Set emacs as default editor
+# Default editor
 export EDITOR='vim'
 export VISUAL='vim'
 
@@ -67,6 +67,9 @@ function man() {
 ##
 ## T W E A K S
 ##
+# Use Emacs shell keybindings before applying custom bindings.
+bindkey -e
+
 fancy-ctrl-z () {
     if [[ $#BUFFER -eq 0 ]]; then
         BUFFER="fg"
