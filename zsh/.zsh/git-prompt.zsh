@@ -4,6 +4,7 @@ function in_git_repos() {
 }
 
 function git_current_branch() {
+    local ref
     if in_git_repos; then
         ref=$(git symbolic-ref HEAD 2> /dev/null) || \
         ref=$(git rev-parse --short HEAD 2> /dev/null) || return
@@ -14,58 +15,52 @@ function git_current_branch() {
 function git_status_is_clean() {
     if in_git_repos; then
         local lines=$(git status --porcelain | egrep -v '^\?\? ' | wc -l)
-        test $lines = 0
+        test "$lines" -eq 0
     fi
 }
 
 function git_unknown_files() {
     if in_git_repos; then
         local lines=$(git status --porcelain | egrep '^\?\? ' | wc -l)
-        test $lines = 0
+        test "$lines" -eq 0
     fi
 }
 
 function git_stash_is_clean() {
     if in_git_repos; then
         local lines=$(git stash list | wc -l)
-        test $lines = 0
+        test "$lines" -eq 0
     fi
 }
 
 function git_no_branches() {
     if in_git_repos; then
         local lines=$(git branch | wc -l)
-        test $lines = 1
+        test "$lines" -eq 1
     fi
 }
 
 function git_single_remote() {
     if in_git_repos; then
         local lines=$(git remote | wc -l)
-        test $lines -le 1
-    fi
-}
-
-function git_no_remote() {
-    if in_git_repos; then
-        local lines=$(git remote | wc -l)
-        test $lines = 0
+        test "$lines" -le 1
     fi
 }
 
 function git_branch_is_pushed() {
-    if in_git_repos; then
-        if git branch -r | grep "origin/master" >/dev/null 2>&1; then
-            git_no_remote || git diff-tree --quiet origin/master heads/master
-        fi
-    fi
+    in_git_repos || return 1
+    # Without an upstream (including detached HEAD), there is nothing to compare.
+    git rev-parse --verify --quiet '@{upstream}' >/dev/null 2>&1 || return 0
+    local ahead
+    ahead=$(git rev-list --count '@{upstream}..HEAD') || return
+    test "$ahead" -eq 0
 }
 
 #-----------------------------------------------------------------------------
 
 function git_prompt_precmd() {
     local GITINFO=""
-    if [ ! -z `git_current_branch` ]; then
+    if [[ -n $(git_current_branch) ]]; then
         GITINFO=" "
         if ! git_status_is_clean; then
             GITINFO="$GITINFO*"

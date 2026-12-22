@@ -19,11 +19,9 @@ setopt extendedglob
 unsetopt nomatch
 
 # Setup zsh path
-fpath=(
-    ~/.zsh/completion/
-    ~/.zsh/prompt/
-    /usr/share/zsh/vendor-completions/
-    $fpath)
+typeset -U PATH path fpath
+fpath=("$HOME/.zsh/completion" /usr/share/zsh/vendor-completions $fpath)
+fpath=(${^fpath}(N-/))
 
 autoload -Uz compinit
 compinit -i
@@ -111,23 +109,27 @@ alias egrep='grep -E'
 # Whats the tempreater weather man?
 alias wttr='~/.bin/weather'
 # Just a git double check'er
-alias justincase="git grep -Ei '(cancer|fuck|shit|cunt|cuck|whore|bastard|bitch|damn|dick|skunk|shrimp|r\.i\.p|/rip/)' $(git rev-list --all) | cut -d ':' -f 3 | sort | uniq"
+function justincase() {
+    local -a revisions
+    revisions=("${(@f)$(git rev-list --all)}") || return
+    [[ -n ${revisions[1]} ]] || return 0
+    git grep -Ei '(cancer|fuck|shit|cunt|cuck|whore|bastard|bitch|damn|dick|skunk|shrimp|r\.i\.p|/rip/)' "${revisions[@]}" |
+        cut -d ':' -f 3 | sort | uniq
+}
 alias k='kubectl'
 
 ##
 ## P R O M P T
 ##
-PROMPT_STATUS="\`$SMILE\`"
-_newline=$'\n'
 _lineup=$'\e[1A'
 _linedown=$'\e[1B'
 
 # * There are uncommitted changes.
 # ? There are files git doesn't know about.
-# ➚ There are commits that haven't been pushed yet.
+# ➚ The current branch has commits ahead of its configured upstream.
 # ☰ There are stashed files.
-# ⌥ There are branches other than master.
-# ® There are remote repositories other than origin configured.
+# ⌥ There is more than one local branch.
+# ® There is more than one remote configured.
 source ~/.zsh/git-prompt.zsh 
 
 function preexec() {
@@ -138,12 +140,12 @@ function precmd() {
     PSVAR=`git_prompt_precmd`
 }
 
-PROMPT="%F{red}%n%F{white}@%F{green}%m %F{blue}%~ ${_newline}%F{white}$ "
-RPROMPT='%{${_lineup}%}%F{red}%(?..%? )%F{yellow}%v%F{white}`jobs %% 2> /dev/null | cut -d " " -f6` [`date +%H:%M:%S`]%{${_linedown}%}'
+PROMPT='%F{red}%n%F{white}@%F{green}%m %F{blue}%~ '$'\n''%F{white}$ '
+RPROMPT='%{${_lineup}%}%F{red}%(?..%? )%F{yellow}%v%F{white}`jobs %% 2> /dev/null | cut -d " " -f6` [%D{%H:%M:%S}]%{${_linedown}%}'
 setopt promptsubst
 
 # Delay of 0.1 seconds
-export KEYTIMEOUT=1
+KEYTIMEOUT=10
 
 ##
 ### P A T H
@@ -151,5 +153,5 @@ export KEYTIMEOUT=1
 export PATH="$HOME/.bin:$PATH"
 
 # Host specific entries
-source ~/.zsh/host-specific/$HOST.sh
+[[ ! -r "$HOME/.zsh/host-specific/$HOST.sh" ]] || source "$HOME/.zsh/host-specific/$HOST.sh"
 source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
