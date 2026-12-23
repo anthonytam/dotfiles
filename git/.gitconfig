@@ -3,6 +3,7 @@
 	name = Anthony Tam
 [push]
 	default = simple
+	autoSetupRemote = true
 [pull]
 	rebase = false
 [init]
